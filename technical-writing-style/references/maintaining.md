@@ -9,6 +9,10 @@ This skill describes one writer's style, and it has to hold in any job, field, o
 3. Search the skill for a rule that already covers the case. Extend that rule rather than adding a sibling, and resolve any contradiction in the same change.
 4. Prefer extending a register row or a judgment rule over adding a section, mode, or row. A new row needs the owner to confirm they write that kind of document more than once.
 
+## Size budget
+
+`SKILL.md` stays under 3,000 words by `wc -w`. It loads in full on every use, and each rule competes with the others for the writer's attention: the 2026-11-09 version ran to almost 6,000 words, and its stacked constraints pushed the writer into repeating the few constructions still allowed. A new rule therefore replaces, merges with, or shortens an existing one. Rationale, quotes, and anecdotes go in `references/source_rules.md`, worked examples go in `references/exemplars.md`, and anything the checker enforces needs only a line in `SKILL.md`.
+
 ## Examples, exemplars, and fixtures
 
 Keep the shape of the source sentence and replace every noun in it: products, teams, tools, people, clients, ticket keys, numbers, dates, and places. The structure of a sentence is the signal worth learning, and its nouns are what make an example overfit.
@@ -37,4 +41,4 @@ Before adopting a change larger than a wording fix, run a blind comparison. Give
 
 ## Before finishing
 
-Search the changed files for the session's nouns, for ticket keys with `grep -nE '[A-Z]{2,}-[0-9]+'`, and for internal domains and names. Run every command in `tests/README.md` and compare the exits to the expected list. Record the change in `../technical-writing-style-history/CHANGES-YYYY-MM-DD.md` with what changed and the general reason, and describe the prompting case without its identifying details.
+Check `wc -w SKILL.md` against the size budget. Search the changed files for the session's nouns, for ticket keys with `grep -nE '[A-Z]{2,}-[0-9]+'`, and for internal domains and names. Run every command in `tests/README.md` and compare the exits to the expected list. Record the change in `../technical-writing-style-history/CHANGES-YYYY-MM-DD.md` with what changed and the general reason, and describe the prompting case without its identifying details.
