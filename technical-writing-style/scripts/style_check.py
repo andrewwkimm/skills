@@ -23,9 +23,10 @@ MAX_HITS_PER_RULE = 4
 SHORT_SENTENCE_WORDS = 9
 LONG_SENTENCE_WORDS = 40
 MAX_SUBJECT_VERB_GAP = 10
-MAX_CLAUSES = 2
+MAX_CLAUSES = 3
+MAX_STACKED_MODIFIERS = 2
 MIN_MEDIAN_WORDS = 14
-MAX_MEDIAN_WORDS = 22
+MAX_MEDIAN_WORDS = 26
 MIN_MONOSYLLABLE_PCT = 50.0
 MAX_LONGWORD_PCT = 20.0
 MAX_NOMINALIZATION_PCT = 4.0
@@ -36,6 +37,8 @@ MAX_PARAGRAPH_LINES = 6
 MAX_COLONS_PER_KWORDS = 12.0
 REPEAT_NGRAM = 4
 LIST_FRAGMENT_WORDS = 5
+MIN_LINKED_PCT = 25.0
+MIN_SENTENCES_FOR_LINKED = 8
 REFERENCE_MIN_MEDIAN = 9
 REFERENCE_MAX_HEADINGS_PER_500 = 8.0
 
@@ -86,6 +89,11 @@ business witness illness wilderness
 """.split())
 STACKED_MODIFIER = r"\b\w+-(?:specific|level|based|driven|aware|oriented|related|facing)\b"
 SUBORDINATOR = r"\b(?:which|that|because|although|though|while|whereas|since|unless|if|when|after|before|whether)\b"
+# Words that state how one fact relates to another. Prose with few of them reads as a list of claims.
+LINKER = re.compile(
+    r"\b(?:because|since|although|though|unless|whereas|until|but|however|instead|otherwise|namely"
+    r"|rather\s+than|even\s+(?:then|if|though|so)|in\s+practice|as\s+a\s+result|which\s+means|so\s+that)\b",
+    re.I)
 
 
 def strip_noise(text):
@@ -279,6 +287,31 @@ LOOSE_JOIN = re.compile(r",\s+(?:so|which|and|but|while)\s", re.I)
 LOOSE_RUN = 3
 COMPLIANCE = re.compile(
     r"\b(?:matching|satisfying|fulfilling|meeting)\s+the\b[^.!?]{0,50}\b(?:outcome|requirement|criteria|ask)\b", re.I)
+# A section that opens on a bare verdict, such as "Yes." or "No, and it never was."
+ANSWER_OPENER = re.compile(r"^(?:Yes|No)(?:[.,;:]|\s+(?:and|but)\b)")
+TAGGED_CHECK = re.compile(
+    r",\s+which\s+(?:I|we)\s+(?:confirmed|verified|checked|tested|reproduced)\b", re.I)
+BALANCED_PART_WORDS = (3, 8)
+
+
+def is_balanced_triple(sentence):
+    """Tests whether a sentence is three short clauses of matching length, such as "A sets X, B sets Y, and C sets Z."
+
+    A sentence that opens with a subordinator reads as cause and effect rather
+    than a set piece, so it is skipped.
+    """
+    s = sentence.strip()
+    if not s.endswith(".") or re.search(r"[;:()]", s):
+        return False
+    parts = [p.strip() for p in s[:-1].split(",")]
+    if len(parts) != 3 or not parts[2].startswith("and "):
+        return False
+    parts[2] = parts[2][4:]
+    if re.match(SUBORDINATOR, parts[0], re.I):
+        return False
+    counts = [len(word_list(p)) for p in parts]
+    low, high = BALANCED_PART_WORDS
+    return all(low <= c <= high for c in counts) and max(counts) - min(counts) <= 2
 
 
 def is_announcement(sentence):
@@ -297,7 +330,13 @@ def clause_count(sentence):
 
 
 def subject_verb_gap(sentence):
-    """Returns the word distance from sentence start to the first finite verb."""
+    """Returns the word distance from the subject to the first finite verb.
+
+    An opening dependent clause, as in "When the cache fills, the job stalls," sits
+    before the subject rather than between subject and verb, so it is skipped.
+    """
+    if re.match(SUBORDINATOR, sentence.strip(), re.I) and "," in sentence:
+        sentence = sentence.split(",", 1)[1]
     words = word_list(sentence)
     verbs = {"is", "are", "was", "were", "has", "have", "had", "does", "do", "did",
              "will", "can", "could", "should", "would", "must", "may", "might",
@@ -405,11 +444,23 @@ def check(path, reference=False):
             findings.append(("three-part fragment", num, s[:66]))
         if COMPLIANCE.search(s):
             findings.append(("compliance narration", num, s[:66]))
+        if ANSWER_OPENER.match(s.strip()):
+            findings.append(("bare answer opener", num, s[:66]))
+        if is_balanced_triple(s):
+            findings.append(("balanced three-clause sentence", num, s[:66]))
+        if TAGGED_CHECK.search(s):
+            findings.append(("verification as a trailing clause", num, s[:66]))
         if clause_count(s) > MAX_CLAUSES:
             findings.append((f"{clause_count(s)} subordinate clauses", num, s[:66]))
         gap = subject_verb_gap(s)
         if gap > MAX_SUBJECT_VERB_GAP:
             findings.append((f"subject-verb gap {gap}", num, s[:66]))
+    for num, cell in fragments:
+        for s in split_sentences(cell):
+            if is_balanced_triple(s):
+                findings.append(("balanced three-clause sentence", num, s[:66]))
+            if TAGGED_CHECK.search(s):
+                findings.append(("verification as a trailing clause", num, s[:66]))
 
     words = word_list(body)
     total = len(words) or 1
@@ -465,8 +516,13 @@ def check(path, reference=False):
     if stats["headings_per_500"] > max_headings:
         warnings.append(f"headings {stats['headings_per_500']:.1f}/500w above {max_headings:.0f}")
     stacked = re.findall(STACKED_MODIFIER, body, re.I)
-    if len(stacked) > MAX_CLAUSES:
+    if len(stacked) > MAX_STACKED_MODIFIERS:
         warnings.append(f"{len(stacked)} stacked modifiers, e.g. {stacked[0]}: apply the plain-clause test")
+    if len(sents) >= MIN_SENTENCES_FOR_LINKED and not reference:
+        linked_pct = 100.0 * sum(1 for s, _ in sents if LINKER.search(s)) / len(sents)
+        if linked_pct < MIN_LINKED_PCT:
+            warnings.append(f"linked sentences {linked_pct:.0f}% below {MIN_LINKED_PCT:.0f}%: "
+                            "join related facts with because, since, although, however, or rather than")
     colons = sum(1 for s, _ in sents if ":" in s)
     colons_per_k = 1000.0 * colons / total
     if colons_per_k > MAX_COLONS_PER_KWORDS:

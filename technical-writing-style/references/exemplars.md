@@ -285,3 +285,15 @@ Each `X, not Y` pair asserts X and then spends half the sentence denying a Y nob
 Because the loader deletes the staging file before the upload finishes, a failed upload leaves the retry with nothing to read.
 
 How the writer checked the code and a fallback plan outside the document's scope are notes for the requester. The reader gets the problem and its consequence.
+
+## 22. Stock shapes and unlinked facts
+
+**BEFORE**
+
+> The search reindex is half done. The read half serves queries from the new index. The write half still sends updates to the old one, so new documents never appear. Shards set the scope, replicas set the durability, and the alias names the target.
+
+**AFTER**
+
+Queries already read from the new search index, but updates still go to the old one, which means a document added since the switch stays missing from results until the write path moves as well. The alias names the index that queries hit.
+
+The BEFORE passes every older ban and still reads as machine prose. It sets up a "half" figure and spends two sentences labeling the halves, then closes on three clauses of matching shape, two of which the section never uses. The AFTER names each path by what it does and joins the two facts with `but` and `which means`, because the reader needs the relation between them more than either fact alone. The AFTER spends one long sentence on one piece of reasoning.
