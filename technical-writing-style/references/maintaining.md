@@ -11,7 +11,11 @@ This skill describes one writer's style, and it has to hold in any job, field, o
 
 ## Size budget
 
-Aim to keep `SKILL.md` near 3,000 words by `wc -w`. The number is a guideline: going a few hundred over is fine when a rule earns its place, and a trim pass is due when the file drifts well past it. It loads in full on every use, and each rule competes with the others for the writer's attention: the 2026-11-09 version ran to almost 6,000 words, and its stacked constraints pushed the writer into repeating the few constructions still allowed. Prefer replacing, merging, or shortening an existing rule to adding one. Rationale, quotes, and anecdotes go in `references/source_rules.md`, worked examples in `references/exemplars.md`, and anything the checker enforces needs only a line in `SKILL.md`.
+`SKILL.md` loads in full on every use, and each rule competes with the others for the writer's attention: a 6,000-word version pushed the writer into repeating the few constructions still allowed, and a 3,400-word version with detailed sentence-shape rules measurably flattened sentence rhythm. There is no word target. The constraint is that a new rule replaces, merges with, or shortens an existing one, and that a rule which tells the model how to shape a sentence needs a blind comparison showing it helped, since two rounds of such rules did not. Rationale, quotes, and anecdotes go in `references/source_rules.md`, worked examples in `references/exemplars.md`, and anything the checker enforces needs only a line in `SKILL.md`. The two tables are owner decisions and are trimmed only with the owner.
+
+## The protocol comes first
+
+The skill's core is the intake, question, draft, and review sequence in "How a document gets written". A change that adds a rule the protocol would have answered by asking (what the requester thinks, which number is rough, how they would phrase the judgment) belongs in the question list rather than in a rule.
 
 ## Examples, exemplars, and fixtures
 
@@ -37,7 +41,7 @@ The owner may share documents they wrote as examples of the target style. Learn 
 
 ## Testing a change
 
-Before adopting a change larger than a wording fix, run a blind comparison. Give the old and new versions of the skill to separate writers, have each write the prompts in `../../.history/technical-writing-style/eval-prompts/`, shuffle the outputs under neutral labels for each prompt, and let the owner pick the best one without knowing which version wrote it. Adopt the change only if it wins or ties. The 2026-11-09 comparison showed that a rewrite built on sound sources can still lose to the version it replaces, so the test is worth the few minutes it costs.
+Before adopting a change larger than a wording fix, run a blind comparison. Give the old and new versions of the skill to separate writers (`opencode run` in a workspace whose `.opencode/skills/` links one version), have each write the prompts in `../../.history/technical-writing-style/eval-prompts/`, build a side-by-side page with `../../.history/technical-writing-style/blind/make_blind.py`, and let the owner pick the best one without knowing which version wrote it. Measure both sets with `../../.history/technical-writing-style/voice-2026-12-24/measure.py` against the human bands recorded there. Adopt the change only if it wins or ties. The 2026-11-09 comparison showed that a rewrite built on sound sources can still lose to the version it replaces, so the test is worth the few minutes it costs.
 
 ## Before finishing
 

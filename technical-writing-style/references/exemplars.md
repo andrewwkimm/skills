@@ -285,27 +285,3 @@ Each `X, not Y` pair asserts X and then spends half the sentence denying a Y nob
 Because the loader deletes the staging file before the upload finishes, a failed upload leaves the retry with nothing to read.
 
 How the writer checked the code and a fallback plan outside the document's scope are notes for the requester. The reader gets the problem and its consequence.
-
-## 22. Stock shapes and unlinked facts
-
-**BEFORE**
-
-> The search reindex is half done. The read half serves queries from the new index. The write half still sends updates to the old one, so new documents never appear. Shards set the scope, replicas set the durability, and the alias names the target.
-
-**AFTER**
-
-Queries already read from the new search index, but updates still go to the old one, which means a document added since the switch stays missing from results until the write path moves as well. The alias names the index that queries hit.
-
-The BEFORE passes every older ban and still reads as machine prose. It sets up a "half" figure and spends two sentences labeling the halves, then closes on three clauses of matching shape, two of which the section never uses. The AFTER names each path by what it does and lets the first sentence run to 31 words because the reader needs the relation between the two facts more than either fact alone; the second sentence takes eight. The lesson is the spread between the two sentences rather than any linking word.
-
-## 23. Stapled facts and stacked linking words
-
-**BEFORE**
-
-> About 120 clinics saw yesterday's schedule, and clinics called the help desk 35 times. Because the sync job runs at 05:00, it missed the late edits. Because the edits arrived at 05:20, the morning export left them out.
-
-**AFTER**
-
-About 120 clinics saw yesterday's schedule and the help desk took 35 calls. The sync job runs at 05:00, and the late edits arrived at 05:20. That gap is why the morning export left them out.
-
-The first BEFORE sentence staples two facts with `, and` and repeats its subject. The AFTER gives each fact its own actor and drops the comma, since both clauses are short and describe one event. The next two BEFORE sentences open on the same linking word. The AFTER states the two times as facts and lets the third sentence pick up "that gap", which carries the cause without a second `because`.
