@@ -296,7 +296,7 @@ How the writer checked the code and a fallback plan outside the document's scope
 
 Queries already read from the new search index, but updates still go to the old one, which means a document added since the switch stays missing from results until the write path moves as well. The alias names the index that queries hit.
 
-The BEFORE passes every older ban and still reads as machine prose. It sets up a "half" figure and spends two sentences labeling the halves, then closes on three clauses of matching shape, two of which the section never uses. The AFTER names each path by what it does and joins the two facts with `but` and `which means`, because the reader needs the relation between them more than either fact alone. The AFTER spends one long sentence on one piece of reasoning.
+The BEFORE passes every older ban and still reads as machine prose. It sets up a "half" figure and spends two sentences labeling the halves, then closes on three clauses of matching shape, two of which the section never uses. The AFTER names each path by what it does and lets the first sentence run to 31 words because the reader needs the relation between the two facts more than either fact alone; the second sentence takes eight. The lesson is the spread between the two sentences rather than any linking word.
 
 ## 23. Stapled facts and stacked linking words
 

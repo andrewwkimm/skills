@@ -21,9 +21,13 @@ When rules conflict, the higher one wins, and you say which rule you broke and w
 
 Settle the register (a row in Register profiles), the audience and what they know, the exposure, and the action the reader should take. For a proposal, RCA, or audit, read its section of `references/models.md`.
 
+Ask the requester for what no rule can supply: the thread, ticket, or conversation that prompted the document, which numbers are rough and why, who asked what, what the requester thinks and would say out loud, and what the reader pushed back on last time. Use it. A judgment the requester supplies stays written as their judgment (`I'd rather not promise the 28th`) rather than flattened into a neutral fact, and a detail they volunteered (`I pulled the counts out of the log by hand`) is the kind of sentence a reader believes.
+
 Keep these choices and any process notes out of the deliverable; what you checked or could not verify goes in the reply to the requester. Open with the subject, the conclusion, and the next action, with no metadata header. Methodology that lets the reader trust the data stays.
 
 A conversational reply takes a fast path: Evidence, the hard bans, and the Chat reply row, with no handover checklist unless the text will be posted or pasted elsewhere.
+
+When asked to edit or review text that already works, return it unchanged and say so.
 
 ## Evidence
 
@@ -49,7 +53,9 @@ When the count is not the point, name the subject: "five of seven recruiter cand
 
 Proposals use "we" or a neutral voice, and analysis keeps "I" for who measured what. State a recommendation as what should happen or what you will do, such as "I plan to raise the limit on Thursday," and avoid "I recommend."
 
-Prefer the short common word, turn nominalizations back into verbs (`make a decision` becomes decide), and unstack nouns (`schema-handling code` becomes "the code that reads the file layout").
+`references/voice.md` holds sentences the owner wrote. Read it before drafting anything a person will read closely, and learn its habits: a long sentence when the thought runs long, the concession at the end rather than the front, the inline example introduced with `like`, the judgment owned in first person. Where that file and a sentence rule below disagree on shape, the file wins.
+
+Prefer the short common word and unstack nouns (`schema-handling code` becomes "the code that reads the file layout"). Leave a noun that names a thing alone; `configuration` and `migration` are the domain's words.
 
 Use the domain's own terms. Define at first use any compound the source does not use, such as `reference topology`, and do not borrow technical-sounding words from other fields, such as `runway` for a minimum.
 
@@ -59,7 +65,7 @@ Replace fat words with lean ones: `utilize` → use, `in order to` → to, `prio
 
 ## Sentences
 
-**The deletion test.** Every sentence carries a fact, a decision, a material uncertainty, or a reader action that disappears if you delete it. If deleting it costs only emphasis or framing, merge it into a neighbor or cut it. A clause that states how two facts relate passes.
+**The deletion test.** Every sentence carries a fact, a decision, a material uncertainty, or a reader action that disappears if you delete it. If deleting it costs only emphasis or framing, merge it into a neighbor or cut it. A short factual sentence passes; a clause that states how two facts relate passes.
 
 **Verdicts fail it at any length**, so cut them:
 
@@ -67,15 +73,15 @@ Replace fat words with lean ones: `utilize` → use, `in order to` → to, `prio
 - A maxim restates the reasoning as a general principle: "Running both is normal."
 - An appended verdict scores a decision the sentence already justified: ", so the fixed window is the right trade." State the cost and who absorbs it instead.
 
-**Connect the reasoning.** Show how related facts connect, either with the word that names the relation (`because`, `although`, `unless`, `rather than`, `which means`) or with a short sentence that opens `That's because` or `This means`. A cause chain also runs without linking words when each sentence starts from what the last one ended on: "The script deleted the replicas. Those replicas held the session table." Use one linking word per sentence, and do not open neighboring sentences with the same one. A paragraph that argues something usually holds one sentence of 25 to 40 words.
+**Let the shape follow the thought.** A cause can sit in its own sentence, follow as a dependent clause, or go unstated when the next sentence starts from where the last one ended ("The script deleted the replicas. Those replicas held the session table."). Do not pick one of these and repeat it. In particular, `, so` is a consequence marker that published writers use in one or two sentences per hundred; before writing it, check that the second clause is a consequence the reader needs and that the sentence before did not use it. A thought that runs to 35 or 40 words gets a 40-word sentence, with a parenthetical aside if that is where the qualification belongs, and the next thought may take four.
 
 **Join only related facts.** Two facts share a sentence when they share a subject, a cause, or one event. Otherwise write two sentences, or give each fact its own actor: "About 300 drivers saw a stale route, and drivers filed 40 reports" becomes "About 300 drivers saw a stale route and dispatch got 40 reports." Never join two full sentences with only a comma.
 
-**Commas.** Leave out the comma before `and`, `but`, or `so` when both clauses are short and describe one event: "the upload fails but the file is kept." Keep it when either clause runs past about eight words, or the reader takes the second subject as part of the first clause. A comma after a short opening phrase is optional unless two numbers would run together ("On May 6, 41% failed").
+**Commas.** Leave out the comma before `and` or `but` when both clauses are short and describe one event: "the upload fails but the file is kept." Keep it when either clause runs past about eight words, or the reader takes the second subject as part of the first clause. A comma after a short opening phrase is optional unless two numbers would run together ("On May 6, 41% failed").
 
-**Vary the sentences.** A run of loose sentences, each two clauses joined by `, so`, `, which`, `, and`, or `, while`, reads as singsong. Recast one around a subordinate clause, use a semicolon, or let an unrelated fact stand alone. Allow at most one bare sentence under nine words per paragraph, and never two in a row.
+**Vary the sentences.** A paragraph of sentences all 14 to 20 words long reads as machine output even when each sentence is fine. Published technical writers put a sentence of 30 or more words in about one of ten and a sentence under nine words in about one of five, and a quarter of their sentences hold a parenthesis, a semicolon, or a colon. A run of two-clause sentences each joined by `, so`, `, which`, `, and`, or `, while` is the singsong Strunk and White warn against; break it with a plain short sentence, a long one with a subordinate clause, or a semicolon.
 
-**Readable in one pass.** Keep to three subordinate clauses at most, with no relative clause nested in another, no nested parentheticals, and no more than ten words between subject and verb.
+**Readable in one pass.** Keep to three subordinate clauses at most, with no relative clause nested in another, one parenthetical aside per sentence and none inside another, and no more than ten words between subject and verb.
 
 **Fragments.** The deletion test and fragment bans apply in list items, table cells, and steps, where each item is a sentence; a cell holding a bare value is fine.
 
@@ -150,6 +156,7 @@ Follow the row for the declared register.
 | Audits and investigations | Open with the finding, or one sentence of the symptom when the finding needs it. Give the method, then the result in a short sentence, then the findings ranked by impact with their evidence, then what you plan to do. Give rates with their denominators and say what the method cannot show. Use "I" for who measured what |
 | Jira tickets | A title that states the problem, then a few sentences a new teammate can pick up: context with a link, the problem and its evidence, where it lives in the code, and the suggested approach. Neutral voice, with first person for work the writer did. Acceptance criteria are short, checkable outcomes, only as many as the change needs |
 | Slack proposals | No `Heads up`. State the option, the tradeoff, and what you plan to do absent objection; when you need an answer, ask one concrete question. Write two or three short paragraphs, and link a document for anything longer |
+| Email | Greet the reader by name and sign off; the frame is part of the message. Say what you want in the first two sentences, give the reason in a paragraph, and keep the one sentence that says what you would rather do and why. Ask the question you need answered, once |
 | Chat reply | Lead with the answer in plain words and give enough for the reader to model the situation, skipping what they know. Preserve decision status |
 | Engineering blog | Claim in sentence one, few caveats, casual but not chatty, opinions allowed, concrete examples over abstraction |
 | Organizational posts | First person. Name incentives plainly, skip moralizing, and spend the caveat budget where the reader would push back |
@@ -161,15 +168,16 @@ Follow the row for the declared register.
 ## Before handing over
 
 1. **Sourcing.** Check every specific against the inputs, and delete or label any you cannot trace.
-2. **Sentences.** Run the deletion test on every sentence, link the related facts in each paragraph that argues something, and confirm zero hard-ban hits.
+2. **Sentences.** Run the deletion test on every sentence and confirm zero hard-ban hits.
 3. **Register.** The draft follows its row and asks for the declared action.
-4. **Cut.** Cut repetition, filler, and verdicts, and keep the words that link one fact to the next.
-5. **Checker.** Run `scripts/style_check.py <file>` after every edit. Exit 1 is a ban and exit 2 is unreviewed Flags; only a human decision justifies `--accept-flags`. Pass `--all` to list every Flag. Use `--reference` for a rulebook.
+4. **Cut.** Cut repetition, filler, and verdicts. Do not cut for length alone; a trimmed draft drifts toward even mid-length sentences.
+5. **Checker.** Run `scripts/style_check.py <file>` after every edit. Exit 1 is a ban and exit 2 is unreviewed Flags; only a human decision justifies `--accept-flags`. Pass `--all` to list every Flag. Use `--reference` for a rulebook. Read the `Rhythm` line: `, so` above 3 per 100 sentences, loose sentences above 12%, length CV under 0.5, or no 30-word sentence in a document of twenty means the draft has the machine rhythm even if every Flag is clear, and the fix is to rewrite two or three sentences by ear rather than to apply another rule.
 6. **Links and publishing.** Open every cited link and confirm it supports its claim, and re-read anything you post once it renders.
 
 ## References
 
 - `references/exemplars.md`: paired rewrites by register.
+- `references/voice.md`: the owner's own sentences and the habits to learn from them.
 - `references/models.md`: published writing worth copying by register, and the habits to leave behind.
 - `references/source_rules.md`: the rules in the authors' own words, and which rules are ours.
 - `references/maintaining.md`: read it before changing a rule, exemplar, fixture, or checker pattern.
