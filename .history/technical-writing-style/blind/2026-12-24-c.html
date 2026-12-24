@@ -1,0 +1,44 @@
+<!doctype html><meta charset=utf-8><title>No-questions mode vs Dec 10 skill</title><style>
+body{font:15px/1.5 Georgia,serif;max-width:1500px;margin:2em auto;padding:0 1em;color:#222}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:2em;margin:1.5em 0 3em;border-top:3px solid #333;padding-top:1em}
+.col{border:1px solid #ccc;padding:0 1.2em 1em;background:#fafafa}
+.col h2{font:bold 14px sans-serif;letter-spacing:.1em;color:#666;margin:.8em 0}
+h3,h4,h5,h6{margin:1em 0 .3em}
+table{border-collapse:collapse;margin:.6em 0;font-size:14px}td,th{border:1px solid #bbb;padding:3px 8px;text-align:left}
+code{font:13px/1 Menlo,monospace;background:#eee;padding:1px 3px}
+.pick{font:14px sans-serif;margin:.5em 0 0}.pick input{margin-right:.4em}
+textarea{width:100%;font:13px sans-serif;min-height:3em}
+</style>
+<h1>No-questions mode vs Dec 10 skill</h1><p>For each prompt pick A, B, or tie, and note anything that jumps out. Labels are shuffled per prompt.</p>
+<div class="pair"><div style="grid-column:1/3"><h2>P1. S1_alerts.md</h2></div>
+<div class="col"><h2>P1-A</h2><h3>Spike: cut alert noise and test an agent that triages pipeline failures</h3>
+<p>Under 4% of our alerts get any response, and alerts for real incidents sit for hours. We propose a two-sprint spike that deletes or tunes the 20 noisiest alert rules and then prototypes an agent that triages pipeline failures in #data-alerts.</p>
+<h4>The problem</h4>
+<p>Alerts go to three Slack channels: #data-alerts for pipeline failures, #dq-alerts for data quality checks, and #infra-alerts for GCP quota and budget. I pulled the last 30 days from all three. Of 1,812 alerts, 61 got a thread reply or an emoji, which is 3.4%. Twenty rules produced 71% of the volume.</p>
+<p>Of the 14 incidents in this quarter&#x27;s incident log, 9 had an alert that sat in these channels for more than four hours. The warehouse quota incident fired an alert and still went six hours before anyone caught it.</p>
+<h4>What the spike changes</h4>
+<p>In sprint one we delete or retune the 20 rules behind 71% of the volume, with each rule&#x27;s owning team deciding which. Fewer alerts should raise the share that gets a response, and they also lower what the agent costs to run later.</p>
+<p>In sprint two the agent handles what remains in #data-alerts. For each alert it reads the failing run&#x27;s log. If the failure belongs to a known transient class, the agent retries the run. Otherwise it opens a Jira ticket with a two-line summary and pings the owning team in Slack. We have no list of known transient classes yet, so the first task of sprint two is to build one from the #data-alerts history.</p>
+<p>The agent should cost $0.05 to $0.20 per alert. That range is a guess from token counts and nobody has measured it. At the roughly 40 messages a day #data-alerts sees today, the range works out to $60 to $240 a month before tuning.</p>
+<h4>Ticket volume</h4>
+<p>The largest risk is that the agent moves the noise from Slack into Jira, with tickets that nobody closes. We have not designed a mitigation beyond one guard, which the prototype will test: the agent opens one ticket per rule and failure class and adds repeat failures to that ticket as comments. The spike also tracks tickets opened per week and how many the owning teams close as not actionable, and those two numbers decide whether the agent goes further.</p>
+<h4>Alternatives</h4>
+<p>Tuning the rules without an agent costs no model spend and may be enough. It leaves the triage work with people, though, because someone still has to open the log, decide whether to retry, and file a ticket. We measure the reaction rate after tuning and before the agent goes live, so the spike shows how much tuning alone achieves.</p>
+<p>Running the agent on all three channels would cover incidents like the warehouse quota miss. Quota and budget alerts have no failing run for the agent to read, and three channels would open more tickets before we know whether the ticket guard holds.</p>
+<h4>Plan</h4>
+<ol><li>Sprint one: the data platform team and the owning teams tune or remove the 20 noisiest rules, and we measure the reaction rate on the alerts that remain.</li><li>Sprint two: we build the transient failure list and run the agent prototype on #data-alerts. We record tickets per week, the share closed as not actionable, and the measured cost per alert.</li><li>End of sprint two: we report those numbers to the data platform lead and the PM with a proposal to extend, change, or stop the agent.</li></ol>
+<p>The spike needs approval from the data platform lead and the PM before the next sprint planning so that sprint one can start there.</p></div>
+<div class="col"><h2>P1-B</h2><h3>S1. Spike: alert noise and an investigating agent</h3>
+<p>Almost nobody acts on our alert channels, and the alerts that matter sit there with the noise: 61 of 1,812 alerts in the last 30 days got any reaction, and 9 of the 14 incidents this quarter had an alert that waited more than 4 hours. We&#x27;re asking the data platform lead and the PM to approve a two-sprint spike with two parts. The first deletes or tunes the 20 rules behind 71% of the volume, and the second prototypes an agent that investigates each remaining failure in #data-alerts, retries the ones it recognizes as transient and files a Jira ticket for the owning team when it can&#x27;t.</p>
+<p>The channels split by source: #data-alerts carries pipeline failures, #dq-alerts carries data quality checks and #infra-alerts carries GCP quota and budget alerts. I pulled 30 days from all three and counted a thread reply or an emoji as a reaction, which undercounts reading because people can read an alert and move on, but it&#x27;s the only signal the channels record. Twenty rules produce 71% of the volume (about 1,290 alerts). #data-alerts is back to about 40 messages a day, and the incident log shows what that costs: we missed the warehouse quota problem for 6 hours even though it alerted.</p>
+<h4>What the spike builds</h4>
+<p>The first change goes after volume. We review the 20 noisiest rules with the teams that own them, deleting the ones nobody acts on and raising thresholds on the rest. Which rules land in which bucket isn&#x27;t known until that review happens.</p>
+<p>The second change goes after the alerts that still fire and still sit. For each alert left in #data-alerts, the agent reads the log of the failing run and retries the run if the failure class is a known transient; otherwise it opens a ticket with a two-line summary and pings the owning team. We haven&#x27;t written down the list of known transient failure classes or the mapping from pipeline to owning team, and the prototype needs both before it can run. The prototype covers #data-alerts only, and if the warehouse quota alert came through #infra-alerts, this spike would not have caught it.</p>
+<p>The risk is ending up in Jira ticket hell, where the noise moves from Slack into the owning teams&#x27; backlogs. We don&#x27;t have a plan for that yet. The second sprint will report how many tickets the prototype would open per team per day, and we&#x27;d bring that number back before extending the agent to the other two channels.</p>
+<p>Tuning the rules alone removes most of the volume with no running cost, which is why it&#x27;s the first sprint. It doesn&#x27;t give anyone the job of acting on the alerts that remain. Each of the 9 slow incidents did alert. Running the agent on every alert without tuning would cover all three channels from day one. It would also spend most of its budget on the 1,290 alerts from rules nobody reacts to and file tickets for them, the exact ticket hell case.</p>
+<h4>Cost and plan</h4>
+<p>The agent costs somewhere between $0.05 and $0.20 per alert. That range is a guess from token counts and we haven&#x27;t measured it on a real run. We don&#x27;t have the per-channel split either, which leaves the #data-alerts share of each row below unknown.</p>
+<table><tr><th>Alerts handled per 30 days</th><th>Agent cost per 30 days</th></tr><tr><td>1,812, every alert in all three channels</td><td>$91 to $362</td></tr><tr><td>About 525, if the 20 noisy rules stopped firing entirely</td><td>$26 to $105</td></tr></table>
+<table><tr><th>Sprint</th><th>Work</th><th>Output</th></tr><tr><td>1</td><td>Review the 20 noisiest rules with their owning teams, then delete or tune each</td><td>Alert volume per channel after the change</td></tr><tr><td>2</td><td>Build the agent prototype on #data-alerts</td><td>Retries, tickets per team per day, and measured cost per alert</td></tr></table>
+<p>Owners for each sprint aren&#x27;t assigned yet.</p></div>
+<div style="grid-column:1/3" class="pick">Pick: <label><input type=radio name=P1>A</label> <label><input type=radio name=P1>B</label> <label><input type=radio name=P1>tie</label><textarea placeholder="notes"></textarea></div></div>

@@ -27,6 +27,8 @@ The requester holds what no rule can supply: which numbers are rough, what they 
 4. **One draft.** Return the whole document, opening with the subject, the conclusion, and the next action, with no metadata header and no bracketed placeholder such as `[Name]`. The reply rather than the document carries: where each supplied sentence went and what changed in it, what you could not verify, answers to any question the requester asked about the document, and the checker's Rhythm line.
 5. **One review.** The requester marks sentences or sections. Rewrite only those and say what changed.
 
+**Without the requester.** When the requester says to just write it, or is not there to answer, go from intake straight to the draft under the same rules. The reply then carries the questions you would have asked, each with the sentence it would have changed, so a review can answer them in one pass. Never invent the answer to a question you did not get to ask; write the gap.
+
 A conversational reply skips the protocol and takes Evidence, the hard bans, and the Chat reply row. When asked to edit text that already works, return it unchanged and say so.
 
 ## Evidence
