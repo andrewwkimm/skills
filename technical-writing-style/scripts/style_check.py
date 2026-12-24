@@ -25,13 +25,24 @@ LONG_SENTENCE_WORDS = 40
 MAX_SUBJECT_VERB_GAP = 10
 MAX_CLAUSES = 3
 MAX_STACKED_MODIFIERS = 2
-MIN_MEDIAN_WORDS = 14
+MIN_MEDIAN_WORDS = 11
 MAX_MEDIAN_WORDS = 26
 MIN_MONOSYLLABLE_PCT = 50.0
 MAX_LONGWORD_PCT = 20.0
 MAX_NOMINALIZATION_PCT = 4.0
 MAX_WEASELS = 1
 MAX_ADVERBS_PER_KWORDS = 15.0
+# Rhythm bands come from ten published human texts measured 2026-12-24
+# (essays and work documents): ", so" 1 to 2 per 100 sentences, loose
+# two-clause sentences under 10%, length CV 0.5 to 1.2, a 30-word sentence
+# about one in ten, a parenthetical one in five to ten.
+RHYTHM_MIN_SENTENCES = 10
+MAX_COMMA_SO_PER_100 = 3.0
+MAX_LOOSE_PCT = 12.0
+MIN_LENGTH_CV = 0.5
+LONG_THOUGHT_WORDS = 30
+LONG_THOUGHT_MIN_SENTENCES = 20
+PARENS_MIN_WORDS = 300
 MAX_HEADINGS_PER_500 = 3.0
 MAX_PARAGRAPH_LINES = 6
 MAX_COLONS_PER_KWORDS = 12.0
@@ -235,6 +246,22 @@ def has_concrete_referent(sentence):
     words = word_list(sentence)
     caps = [w for w in words[1:] if w[0].isupper()]
     return bool(caps)
+
+
+COPULA = re.compile(r"\b(?:is|are|was|were|be|been|seems?|remains?|feels?|looks?|matters?)\b", re.I)
+VERDICT_LENGTH_WORDS = 3
+
+
+def fails_deletion_test(sentence):
+    """Tests whether a short bare sentence is a verdict rather than a fact.
+
+    A fragment of three words or fewer, or a copular sentence that names nothing
+    specific, carries framing rather than a fact. A short sentence with an action
+    verb and a common-noun subject ("The pager never fired.") passes.
+    """
+    if len(word_list(sentence)) <= VERDICT_LENGTH_WORDS:
+        return True
+    return bool(COPULA.search(sentence)) and not has_concrete_referent(sentence)
 
 
 def back_referring(sentence):
@@ -442,26 +469,25 @@ def check(path, reference=False):
             failures.append((name, fix, hits, len(hits)))
 
     findings = []
-    prev_short = False
     loose_run = 0
+    loose_count = 0
+    comma_so = 0
     for s, num in sents:
         loose_run = loose_run + 1 if LOOSE_JOIN.search(s) else 0
         if loose_run == LOOSE_RUN:
             findings.append(("run of loose sentences", num, s[:66]))
+        if s.count(",") == 1 and LOOSE_JOIN.search(s):
+            loose_count += 1
+        comma_so += len(re.findall(r",\s+so\s", s))
         n = len(word_list(s))
         in_item = num in item_lines
         if in_item and not reference and n < LIST_FRAGMENT_WORDS and is_bare_simple(s):
             findings.append(("fragment in a list item", num, s[:66]))
         if not in_item and n < SHORT_SENTENCE_WORDS and is_bare_simple(s):
-            if not has_concrete_referent(s) and not (reference and is_imperative_rule(s)):
+            if fails_deletion_test(s) and not (reference and is_imperative_rule(s)):
                 findings.append(("deletion test", num, s[:66]))
             if back_referring(s):
                 findings.append(("back-referring short sentence", num, s[:66]))
-            if prev_short:
-                findings.append(("consecutive short sentences", num, s[:66]))
-            prev_short = True
-        else:
-            prev_short = False
         if is_announcement(s):
             findings.append(("announcement sentence", num, s[:66]))
         if is_maxim(s):
@@ -516,6 +542,11 @@ def check(path, reference=False):
     adverbs = len(re.findall(r"\b\w{4,}ly\b", body, re.I))
     headings = sum(1 for _, l in kept if l.strip().startswith("#"))
     quoted = sum(l.count("QUOTED") for _, l in kept) + sum(t.count("QUOTED") for _, t in fragments)
+    n_sents = len(sents) or 1
+    mean_len = sum(lengths) / n_sents if lengths else 0.0
+    length_cv = (sum((l - mean_len) ** 2 for l in lengths) / n_sents) ** 0.5 / mean_len if mean_len else 0.0
+    long_thoughts = sum(1 for l in lengths if l >= LONG_THOUGHT_WORDS)
+    parens = sum(s.count("(") for s, _ in sents)
 
     stats = {
         "words": total, "sentences": len(sents), "median": median, "p95": p95,
@@ -523,6 +554,9 @@ def check(path, reference=False):
         "nom_pct": 100.0 * noms / total, "weasels": weasels,
         "adverbs_per_k": 1000.0 * adverbs / total,
         "headings_per_500": 500.0 * headings / total,
+        "comma_so_per_100": 100.0 * comma_so / n_sents,
+        "loose_pct": 100.0 * loose_count / n_sents,
+        "length_cv": length_cv, "long_thoughts": long_thoughts, "parens": parens,
         "coverage": (f"{len(fragments)} table cell(s) and {len(heading_texts)} heading(s) scanned; "
                      f"excluded {excluded['blockquote']} blockquote, {excluded['code fence']} code-fence, "
                      f"{excluded['BEFORE block']} BEFORE line(s); {quoted} quoted span(s) masked"),
@@ -549,6 +583,17 @@ def check(path, reference=False):
         warnings.append(f"{stats['weasels']} weasel words, budget {MAX_WEASELS}")
     if stats["adverbs_per_k"] > MAX_ADVERBS_PER_KWORDS:
         warnings.append(f"-ly adverbs {stats['adverbs_per_k']:.0f}/1000w above {MAX_ADVERBS_PER_KWORDS:.0f}")
+    if not reference and len(sents) >= RHYTHM_MIN_SENTENCES:
+        if stats["comma_so_per_100"] > MAX_COMMA_SO_PER_100:
+            warnings.append(f"', so' in {stats['comma_so_per_100']:.0f} of 100 sentences, above {MAX_COMMA_SO_PER_100:.0f}: humans use it in 1 or 2")
+        if stats["loose_pct"] > MAX_LOOSE_PCT:
+            warnings.append(f"loose two-clause sentences {stats['loose_pct']:.0f}% above {MAX_LOOSE_PCT:.0f}%: split some, let others run longer")
+        if len(sents) >= 15 and stats["length_cv"] < MIN_LENGTH_CV:
+            warnings.append(f"sentence-length variance {stats['length_cv']:.2f} below {MIN_LENGTH_CV}: lengths are too even")
+        if len(sents) >= LONG_THOUGHT_MIN_SENTENCES and stats["long_thoughts"] == 0:
+            warnings.append(f"no sentence of {LONG_THOUGHT_WORDS}+ words in {len(sents)}: let one thought run")
+        if total >= PARENS_MIN_WORDS and stats["parens"] == 0:
+            warnings.append(f"no parenthetical aside in {total} words")
     if stats["headings_per_500"] > max_headings:
         warnings.append(f"headings {stats['headings_per_500']:.1f}/500w above {max_headings:.0f}")
     stacked = re.findall(STACKED_MODIFIER, body, re.I)
@@ -594,6 +639,8 @@ def main():
         print(f"{st['words']}w  {st['sentences']} sentences  median {st['median']}w  p95 {st['p95']}w")
         print(f"mono {st['mono_pct']:.0f}%  long {st['long_pct']:.0f}%  "
               f"nominalized {st['nom_pct']:.1f}%  weasels {st['weasels']}")
+        print(f"Rhythm: ', so' {st['comma_so_per_100']:.0f}/100s  loose {st['loose_pct']:.0f}%  "
+              f"length CV {st['length_cv']:.2f}  30w+ {st['long_thoughts']}  parens {st['parens']}")
         print(f"Coverage: {st['coverage']}")
         if failures:
             print(f"\nFail {len(failures)} hard-ban rule(s):")
