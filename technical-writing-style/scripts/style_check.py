@@ -37,8 +37,6 @@ MAX_PARAGRAPH_LINES = 6
 MAX_COLONS_PER_KWORDS = 12.0
 REPEAT_NGRAM = 4
 LIST_FRAGMENT_WORDS = 5
-MIN_LINKED_PCT = 25.0
-MIN_SENTENCES_FOR_LINKED = 8
 REFERENCE_MIN_MEDIAN = 9
 REFERENCE_MAX_HEADINGS_PER_500 = 8.0
 
@@ -89,11 +87,6 @@ business witness illness wilderness
 """.split())
 STACKED_MODIFIER = r"\b\w+-(?:specific|level|based|driven|aware|oriented|related|facing)\b"
 SUBORDINATOR = r"\b(?:which|that|because|although|though|while|whereas|since|unless|if|when|after|before|whether)\b"
-# Words that state how one fact relates to another. Prose with few of them reads as a list of claims.
-LINKER = re.compile(
-    r"\b(?:because|since|although|though|unless|whereas|until|but|however|instead|otherwise|namely"
-    r"|rather\s+than|even\s+(?:then|if|though|so)|in\s+practice|as\s+a\s+result|which\s+means|so\s+that)\b",
-    re.I)
 
 
 def strip_noise(text):
@@ -292,6 +285,43 @@ ANSWER_OPENER = re.compile(r"^(?:Yes|No)(?:[.,;:]|\s+(?:and|but)\b)")
 TAGGED_CHECK = re.compile(
     r",\s+which\s+(?:I|we)\s+(?:confirmed|verified|checked|tested|reproduced)\b", re.I)
 BALANCED_PART_WORDS = (3, 8)
+# "Users saw an error, and users opened tickets": the subject repeats after ", and".
+STAPLE_JOIN = re.compile(r",\s+and\s+(?:the\s+|all\s+|its\s+|their\s+)?([A-Za-z][\w-]{2,})\b")
+PRONOUN_SUBJECTS = frozenset("the and its their this that these those they we you she his her each every some one no".split())
+# A bare "and" before a new subject; when both sides are long, the reader misparses the join.
+BARE_CLAUSE_JOIN = re.compile(r"(?<!,)\s+and\s+(?=(?:the|a|an|it|they|we|this|that|there|our|its|no)\s)")
+LONG_CLAUSE_WORDS = (10, 4)
+FINITE_VERBS = frozenset("is are was were has have had will can could should would must may might does did".split())
+FILLER_CONNECTOR = re.compile(
+    r"(?:^|(?<=[.!?]\s))(?:Of course|Obviously|Needless to say|Moreover|To make matters worse|For the record)\b"
+    r"|,\s+of\s+course,")
+
+
+def looks_finite(words):
+    """Tests whether any of the given words reads as a finite verb."""
+    return any(w.lower() in FINITE_VERBS or w.lower().endswith("ed") for w in words)
+
+
+def stapled_subject(sentence):
+    """Returns the word repeated as a subject after ", and", or None."""
+    for m in STAPLE_JOIN.finditer(sentence):
+        word = m.group(1).lower()
+        head = [w.lower() for w in word_list(sentence[:m.start()])[:6]]
+        following = word_list(sentence[m.end():])[:2]
+        if word not in PRONOUN_SUBJECTS and word in head and looks_finite(following):
+            return word
+    return None
+
+
+def long_bare_join(sentence):
+    """Tests whether a long clause and a new subject are joined by "and" with no comma."""
+    min_left, min_right = LONG_CLAUSE_WORDS
+    for m in BARE_CLAUSE_JOIN.finditer(sentence):
+        left = word_list(sentence[:m.start()])
+        right = word_list(sentence[m.end():])
+        if len(left) >= min_left and len(right) >= min_right and looks_finite(right[2:5] if right[1].lower().endswith("ed") else right[1:5]):
+            return True
+    return False
 
 
 def is_balanced_triple(sentence):
@@ -450,6 +480,12 @@ def check(path, reference=False):
             findings.append(("balanced three-clause sentence", num, s[:66]))
         if TAGGED_CHECK.search(s):
             findings.append(("verification as a trailing clause", num, s[:66]))
+        if stapled_subject(s):
+            findings.append((f"stapled facts: '{stapled_subject(s)}' repeats after ', and'", num, s[:66]))
+        if long_bare_join(s):
+            findings.append(("long clauses joined by 'and' without a comma", num, s[:66]))
+        if FILLER_CONNECTOR.search(s):
+            findings.append(("filler connector", num, s[:66]))
         if clause_count(s) > MAX_CLAUSES:
             findings.append((f"{clause_count(s)} subordinate clauses", num, s[:66]))
         gap = subject_verb_gap(s)
@@ -518,11 +554,6 @@ def check(path, reference=False):
     stacked = re.findall(STACKED_MODIFIER, body, re.I)
     if len(stacked) > MAX_STACKED_MODIFIERS:
         warnings.append(f"{len(stacked)} stacked modifiers, e.g. {stacked[0]}: apply the plain-clause test")
-    if len(sents) >= MIN_SENTENCES_FOR_LINKED and not reference:
-        linked_pct = 100.0 * sum(1 for s, _ in sents if LINKER.search(s)) / len(sents)
-        if linked_pct < MIN_LINKED_PCT:
-            warnings.append(f"linked sentences {linked_pct:.0f}% below {MIN_LINKED_PCT:.0f}%: "
-                            "join related facts with because, since, although, however, or rather than")
     colons = sum(1 for s, _ in sents if ":" in s)
     colons_per_k = 1000.0 * colons / total
     if colons_per_k > MAX_COLONS_PER_KWORDS:

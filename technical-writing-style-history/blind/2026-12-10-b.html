@@ -1,0 +1,425 @@
+<!doctype html><html><head><meta charset='utf-8'><title>Blind comparison</title><style>
+body { font-family: -apple-system, system-ui, sans-serif; margin: 0; background: #f4f4f2; color: #1d1d1f; }
+header { padding: 16px 24px; background: #fff; border-bottom: 1px solid #ddd; }
+header h1 { font-size: 18px; margin: 0 0 4px; }
+header p { margin: 0; font-size: 13px; color: #555; }
+nav a { margin-right: 14px; font-size: 13px; }
+section { padding: 16px 24px 28px; border-bottom: 2px solid #ccc; }
+section > h2 { font-size: 16px; margin: 0 0 10px; }
+details { font-size: 13px; margin-bottom: 10px; }
+details pre { white-space: pre-wrap; background: #fff; padding: 10px; border: 1px solid #ddd; }
+.pair { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 16px; }
+.col { background: #fff; border: 1px solid #ddd; border-radius: 6px; padding: 4px 18px 14px; font-size: 14.5px; line-height: 1.5; overflow-wrap: anywhere; min-width: 0; }
+.label { font-weight: 700; padding: 10px 0 6px; border-bottom: 1px solid #eee; }
+table { display: block; overflow-x: auto; max-width: 100%; }
+.col h1 { font-size: 17px; } .col h2 { font-size: 15px; } .col h3, .col h4 { font-size: 14px; }
+table { border-collapse: collapse; font-size: 13px; margin: 8px 0; }
+td, th { border: 1px solid #ccc; padding: 4px 8px; vertical-align: top; }
+code { background: #f0f0f0; padding: 0 3px; border-radius: 3px; font-size: 13px; }
+.pick { margin-top: 12px; font-size: 14px; }
+</style></head><body><header><h1>Blind comparison: A vs B</h1><p>Labels are shuffled per prompt. The key is kept separately.</p><nav><a href="#P1">P1 Proposal</a> <a href="#P2">P2 RCA</a> <a href="#P3">P3 Audit</a> <a href="#P4">P4 Slack proposal</a> <a href="#P5">P5 Ticket</a></nav></header><section id="P1"><h2>P1. Proposal</h2><details><summary>Show the prompt</summary><pre># P1. Technical proposal (short design doc)
+Register: technical design doc / spike. Audience: the platform team and the engineering manager who approves infra changes. Action: approve the migration. Write the whole document (title, summary, the changes, rollout, and reasoning), about 350 to 500 words. The requester has approved skipping the outline step; go straight to the draft.
+Facts:
+- 140 scheduled jobs run from crontab on one VM, `sched-01`. No retries; a failed job waits for its next scheduled run.
+- `sched-01` rebooted for host maintenance 3 times last quarter (Jan 14, Feb 2, Mar 19). Each time, every job due during the reboot was skipped: 11, 7, and 16 runs. Two of the skipped runs were the 06:00 UTC invoice export, which finance then ran by hand.
+- Nobody is paged when a cron job fails; failures show up only in a log file on the VM.
+- Proposal: move the jobs to the managed workflow service the company already uses for data pipelines. It runs jobs on a schedule across zones, retries a failed job up to 3 times with backoff, and pages the owning team after the last retry.
+- Cost: the VM costs $310 a month. The workflow service is billed per run; at the current run count the estimate is $150 to $190 a month (the vendor&#x27;s pricing page and last month&#x27;s run count).
+- Rollout: three waves by owning team (billing jobs first, 31 jobs; then reporting, 64; then the rest, 45), one wave per week starting April 7. Each job runs in both places for one cycle and the outputs are compared before the crontab entry is removed. `sched-01` is shut down after the last wave, about April 28.
+- Not yet known: whether 9 jobs that write to the VM&#x27;s local disk can move as is; the platform team needs to check each one.
+</pre></details><div class="pair"><div class="col"><div class="label">P1-A</div><h1>Move the <code>sched-01</code> cron jobs to the workflow service</h1>
+<p>We should move the 140 cron jobs on <code>sched-01</code> to the managed workflow service we already use for data pipelines, because the VM drops every job due while it reboots, nothing reruns a failed job, and nobody hears about a failure. The move also cuts the monthly cost from $310 to an estimated $150 to $190. We need approval before April 7 to start the first wave on schedule.</p>
+<h2>Problem</h2>
+<p>All 140 jobs run from crontab on one VM, <code>sched-01</code>. When a job fails, it waits for its next scheduled run, and since the failure shows up only in a log file on the VM, nobody gets paged.</p>
+<p>Host maintenance rebooted <code>sched-01</code> three times last quarter, and each time cron skipped the jobs that fell inside the reboot:</p>
+<table>
+<thead>
+<tr>
+<th>Reboot date</th>
+<th>Skipped runs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Jan 14</td>
+<td>11</td>
+</tr>
+<tr>
+<td>Feb 2</td>
+<td>7</td>
+</tr>
+<tr>
+<td>Mar 19</td>
+<td>16</td>
+</tr>
+</tbody>
+</table>
+<p>Two of those skipped runs were the 06:00 UTC invoice export; finance ran both by hand.</p>
+<h2>Changes and cost</h2>
+<p>Each feature of the workflow service closes one of the gaps above:</p>
+<ul>
+<li>The service runs jobs on a schedule across zones, so the schedule no longer depends on one VM staying up.</li>
+<li>It retries a failed job up to 3 times with backoff, whereas cron leaves the job to wait for its next run.</li>
+<li>It pages the owning team after the last retry, so a failure reaches a person instead of a log file.</li>
+</ul>
+<p>The VM costs $310 a month. Although the workflow service bills per run, the vendor's pricing page and last month's run count put the bill at $150 to $190 a month, a saving of $120 to $160.</p>
+<h2>Rollout</h2>
+<p>We move the jobs in three waves by owning team, one wave per week.</p>
+<table>
+<thead>
+<tr>
+<th>Wave</th>
+<th>Starts</th>
+<th>Owning team</th>
+<th>Jobs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>April 7</td>
+<td>Billing</td>
+<td>31</td>
+</tr>
+<tr>
+<td>2</td>
+<td>April 14</td>
+<td>Reporting</td>
+<td>64</td>
+</tr>
+<tr>
+<td>3</td>
+<td>April 21</td>
+<td>All other teams</td>
+<td>45</td>
+</tr>
+</tbody>
+</table>
+<p>During its wave, each job runs on both <code>sched-01</code> and the workflow service for one cycle, and we remove its crontab entry only after we compare the two outputs. After the last wave, we shut down <code>sched-01</code>, around April 28.</p>
+<p>We do not yet know whether the 9 jobs that write to the VM's local disk can move as they are. The platform team needs to check each of those jobs before its wave starts.</p></div><div class="col"><div class="label">P1-B</div><h1>Move the <code>sched-01</code> cron jobs to the managed workflow service</h1>
+<p>The 140 scheduled jobs on <code>sched-01</code> stop whenever that one VM goes down, and nobody hears when a job fails. We propose moving them to the managed workflow service the company already uses for data pipelines, in three weekly waves from April 7, and turning off the VM once the last wave is done. The move also cuts the monthly cost from $310 to an estimated $150 to $190. With the engineering manager's approval, the billing wave starts on April 7.</p>
+<h2>The problem</h2>
+<p>All 140 jobs run from crontab on <code>sched-01</code>. Cron has no retries; a failed job waits for its next scheduled run. When the VM rebooted for host maintenance three times last quarter, cron skipped every job that came due during each reboot.</p>
+<table>
+<thead>
+<tr>
+<th>Reboot</th>
+<th>Runs skipped</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Jan 14</td>
+<td>11</td>
+</tr>
+<tr>
+<td>Feb 2</td>
+<td>7</td>
+</tr>
+<tr>
+<td>Mar 19</td>
+<td>16</td>
+</tr>
+</tbody>
+</table>
+<p>Finance ran the 06:00 UTC invoice export by hand twice, because two of those 34 skipped runs were that export. No one gets a page when a cron job fails, since failures show up only in a log file on the VM.</p>
+<h2>The changes</h2>
+<p>The workflow service runs jobs on a schedule across zones, so maintenance on one host no longer skips every job due in that window. It retries each failure up to 3 times with backoff, where today the same failure waits for the next scheduled run. After the last retry, the owning team gets a page instead of a line in the log file on <code>sched-01</code>. The company already runs its data pipelines on this service, so the move adds no new vendor.</p>
+<p>The workflow service bills per run, while the VM costs $310 a month. Applying the vendor's pricing page to last month's run count gives an estimate of $150 to $190 a month for the service.</p>
+<h2>Rollout</h2>
+<p>We move the jobs in three waves by owning team, one wave per week.</p>
+<table>
+<thead>
+<tr>
+<th>Wave</th>
+<th>Starts</th>
+<th>Owning team</th>
+<th>Jobs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>April 7</td>
+<td>Billing</td>
+<td>31</td>
+</tr>
+<tr>
+<td>2</td>
+<td>April 14</td>
+<td>Reporting</td>
+<td>64</td>
+</tr>
+<tr>
+<td>3</td>
+<td>April 21</td>
+<td>All other teams</td>
+<td>45</td>
+</tr>
+</tbody>
+</table>
+<p>Each job runs on both <code>sched-01</code> and the workflow service for one cycle. We compare the two outputs before we remove the job's crontab entry, so cron keeps running each job until the service has produced the same output once. After the last wave, we shut down <code>sched-01</code> around April 28.</p>
+<p>Nine jobs write to the VM's local disk, and we do not yet know whether they can move as they are. The platform team will check each of the 9 before the wave that moves it.</p></div></div><div class="pick">Pick: A / B / tie, and why.</div></section><section id="P2"><h2>P2. RCA</h2><details><summary>Show the prompt</summary><pre># P2. RCA (executive summary + root cause)
+Register: RCA / postmortem. Audience: engineering leadership and support team leads. Action: understand impact and cause, and accept the corrective actions. Write the executive summary, a short chronology, the root cause, and the corrective actions, about 350 to 500 words. The RCA&#x27;s author is the engineer who disabled the renewal job. The requester has approved skipping the outline step; go straight to the draft.
+Facts:
+- On May 6, the TLS certificate on the internal API gateway `gw-auth` expired at 09:00 UTC. Mobile app logins call `gw-auth`, so 41% of login attempts failed from 09:00 to 12:12 UTC (3 hours 12 minutes). Web logins use a different gateway and were not affected.
+- About 18,000 users saw a login error; 214 support tickets were opened.
+- The certificate renewal job had been disabled on April 2 by the author while moving the gateway to a new cluster; the author meant to re-enable it after the move and did not.
+- An expiry alert fired at 7 days, 3 days, and 1 day before expiry, but it was routed to a Slack channel that was archived in March.
+- At 11:40 UTC the on-call engineer found the expired certificate from client error logs; the author renewed it manually at 12:05; logins recovered by 12:12.
+- Corrective actions: re-enable the renewal job (done May 6, owner: author); move the expiry alert to the paging system (owner: SRE, due May 20); add a check to the cluster migration runbook that lists disabled jobs before sign-off (owner: platform team, due May 27).
+</pre></details><div class="pair"><div class="col"><div class="label">P2-A</div><h1>RCA: Mobile login failures on May 6</h1>
+<p>On May 6, 41% of mobile app login attempts failed for 3 hours 12 minutes, from 09:00 to 12:12 UTC, because the TLS certificate on the internal API gateway <code>gw-auth</code> expired. I had turned off the job that renews that certificate on April 2 and did not turn it back on. About 18,000 users saw a login error and support received 214 tickets. Web logins go through a different gateway and were not affected.</p>
+<p>I re-enabled the renewal job on May 6. SRE will move the expiry alert to the paging system by May 20, and the platform team will add a check for disabled jobs to the cluster migration runbook by May 27.</p>
+<h2>Chronology</h2>
+<p>All times are UTC.</p>
+<table>
+<thead>
+<tr>
+<th>When</th>
+<th>What happened</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>March</td>
+<td>The Slack channel that receives the certificate expiry alert went into the archive, and the alert still pointed at it.</td>
+</tr>
+<tr>
+<td>April 2</td>
+<td>I disabled the certificate renewal job while moving <code>gw-auth</code> to a new cluster.</td>
+</tr>
+<tr>
+<td>April 29, May 3, May 5</td>
+<td>The expiry alert fired 7 days, 3 days, and 1 day before expiry, each time into the archived channel.</td>
+</tr>
+<tr>
+<td>May 6, 09:00</td>
+<td>The certificate expired and mobile logins began to fail.</td>
+</tr>
+<tr>
+<td>May 6, 11:40</td>
+<td>The on-call engineer found the expired certificate in the client error logs.</td>
+</tr>
+<tr>
+<td>May 6, 12:05</td>
+<td>I renewed the certificate by hand.</td>
+</tr>
+<tr>
+<td>May 6, 12:12</td>
+<td>Mobile logins recovered.</td>
+</tr>
+<tr>
+<td>May 6</td>
+<td>I re-enabled the renewal job.</td>
+</tr>
+</tbody>
+</table>
+<h2>Root cause</h2>
+<p>The certificate expiring at 09:00 on May 6 triggered the failures. The latent cause was my change on April 2, when I disabled the renewal job during the move to the new cluster and then did not re-enable it after the move as I had planned. The migration runbook had no step that lists disabled jobs before sign-off, so nothing in the process caught the job I left off.</p>
+<p>The disabled job went unnoticed for five weeks because its warnings went to an archived channel. The expiry alert fired three times before the certificate expired, each time into the Slack channel that had sat in the archive since March.</p>
+<p>Detection took 160 of the outage's 192 minutes. The expiry alert posts to Slack and does not page anyone, so the on-call engineer found the expired certificate at 11:40 by working back from client error logs. I renewed it 25 minutes later.</p>
+<h2>Corrective actions</h2>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Owner</th>
+<th>Due</th>
+<th>What it prevents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Re-enable the certificate renewal job</td>
+<td>RCA author</td>
+<td>Done May 6</td>
+<td>The current certificate expiring without renewal</td>
+</tr>
+<tr>
+<td>Move the certificate expiry alert to the paging system</td>
+<td>SRE</td>
+<td>May 20</td>
+<td>An expiry warning that reaches no one</td>
+</tr>
+<tr>
+<td>Add a runbook check that lists disabled jobs before a cluster migration signs off</td>
+<td>Platform team</td>
+<td>May 27</td>
+<td>A migration finishing with a job still turned off</td>
+</tr>
+</tbody>
+</table></div><div class="col"><div class="label">P2-B</div><h1>RCA: Expired <code>gw-auth</code> certificate blocked mobile logins on May 6</h1>
+<h2>Summary</h2>
+<p>On May 6 at 09:00 UTC the TLS certificate on the internal API gateway <code>gw-auth</code> expired, and because mobile app logins call <code>gw-auth</code>, 41% of mobile login attempts failed until 12:12 UTC, a span of 3 hours 12 minutes. About 18,000 users saw a login error, and users opened 214 support tickets. Web logins use a different gateway and kept working.</p>
+<p>The certificate expired because I disabled its renewal job on April 2 while moving the gateway to a new cluster, and I never turned the job back on. The expiry alert fired three times before the deadline, but it went to a Slack channel that had sat archived since March, so it reached nobody.</p>
+<h2>Chronology</h2>
+<table>
+<thead>
+<tr>
+<th>Date and time (UTC)</th>
+<th>Event</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>April 2</td>
+<td>I disabled the certificate renewal job for <code>gw-auth</code> while moving the gateway to a new cluster.</td>
+</tr>
+<tr>
+<td>April 29</td>
+<td>The expiry alert fired 7 days before expiry and posted to the archived Slack channel.</td>
+</tr>
+<tr>
+<td>May 3</td>
+<td>The expiry alert fired 3 days before expiry and posted to the same channel.</td>
+</tr>
+<tr>
+<td>May 5</td>
+<td>The expiry alert fired 1 day before expiry and posted to the same channel.</td>
+</tr>
+<tr>
+<td>May 6, 09:00</td>
+<td>The certificate expired, and 41% of mobile login attempts started failing.</td>
+</tr>
+<tr>
+<td>May 6, 11:40</td>
+<td>The on-call engineer found the expired certificate in client error logs.</td>
+</tr>
+<tr>
+<td>May 6, 12:05</td>
+<td>I renewed the certificate by hand.</td>
+</tr>
+<tr>
+<td>May 6, 12:12</td>
+<td>Mobile logins recovered.</td>
+</tr>
+</tbody>
+</table>
+<h2>Root cause</h2>
+<p>I disabled the renewal job for the cluster move and meant to re-enable it afterwards. The migration runbook had no step that lists disabled jobs before sign-off, so nothing caught my mistake before the certificate ran out.</p>
+<p>The alert worked as designed and fired at 7, 3, and 1 days out; however, its route still pointed at the archived Slack channel, which meant none of the three warnings reached a person. The on-call engineer found the cause by reading client error logs at 11:40 UTC, 2 hours 40 minutes into the outage.</p>
+<h2>Corrective actions</h2>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Owner</th>
+<th>Due</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Re-enable the <code>gw-auth</code> certificate renewal job, which restores automatic renewal.</td>
+<td>Author</td>
+<td>May 6</td>
+<td>Done</td>
+</tr>
+<tr>
+<td>Route the certificate expiry alert to the paging system, so the next warning pages a person.</td>
+<td>SRE</td>
+<td>May 20</td>
+<td>Open</td>
+</tr>
+<tr>
+<td>Add a step to the cluster migration runbook that lists disabled jobs before sign-off, so sign-off shows any job a move left disabled.</td>
+<td>Platform team</td>
+<td>May 27</td>
+<td>Open</td>
+</tr>
+</tbody>
+</table></div></div><div class="pick">Pick: A / B / tie, and why.</div></section><section id="P3"><h2>P3. Audit</h2><details><summary>Show the prompt</summary><pre># P3. Audit finding
+Register: audit / investigation. Audience: the infrastructure team that owns the storage buckets. Action: agree to the lifecycle change, which the author will raise as a PR. Write one findings section titled &quot;3. Log storage has no lifecycle policy&quot; with the finding and the fixes, about 250 to 400 words. Other sections exist. The requester has approved skipping the outline step; go straight to the draft.
+Facts (from the storage inventory report and 90 days of access logs, pulled June 2):
+- The `app-logs` bucket holds 62 TB and costs $1,430 a month, 38% of the team&#x27;s storage bill.
+- It has no lifecycle policy; nothing has been deleted since the bucket was created in 2021.
+- 71% of the bytes are objects older than 180 days. In 90 days of access logs, 0.4% of reads touched objects older than 30 days, all of them from one quarterly compliance query.
+- Audit logs under the `audit/` prefix (2.1 TB) must be kept 7 years under the company retention policy.
+- Proposed policy: move objects to the cold tier after 30 days, delete after 400 days, exclude `audit/` from deletion (still move it to cold after 30 days).
+- Estimated saving: $900 to $1,050 a month, from the provider&#x27;s price sheet. The range depends on retrieval charges for the quarterly compliance query, which reads cold objects.
+- The policy file goes in `infra/storage/app-logs.tf`; the provider applies it within 48 hours.
+</pre></details><div class="pair"><div class="col"><div class="label">P3-A</div><h2>3. Log storage has no lifecycle policy</h2>
+<p>The <code>app-logs</code> bucket has no lifecycle policy and has deleted nothing since its creation in 2021. It holds 62 TB and costs $1,430 a month, which is 38% of the team's storage bill. I plan to raise a PR that moves objects to the cold tier after 30 days and deletes them after 400 days, with the <code>audit/</code> prefix exempt from deletion. That change saves an estimated $900 to $1,050 a month. I will open the PR once the infrastructure team agrees to it.</p>
+<p>I took the bucket's size and cost from the storage inventory report and read 90 days of its access logs, both pulled on June 2. The bucket keeps years of logs, and in those 90 days only one query read anything older than a month.</p>
+<ol>
+<li>Objects older than 180 days make up 71% of the bucket's bytes.</li>
+<li>Of all reads in the 90 days, 0.4% touched data more than 30 days old, and every one of those reads came from a single quarterly compliance query.</li>
+<li>Audit logs under the <code>audit/</code> prefix take up 2.1 TB, and the company retention policy requires us to keep them for 7 years.</li>
+</ol>
+<p>The 90-day window covers one quarter. A reader that touches old logs less than once a quarter would not show up in it. I have not checked how far back the compliance query reads; if it reads anything more than 400 days old, the delete rule would remove data it needs. Checking the query's date range before the PR merges would settle it.</p>
+<h3>Proposed policy</h3>
+<table>
+<thead>
+<tr>
+<th>Objects</th>
+<th>After 30 days</th>
+<th>After 400 days</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Everything outside <code>audit/</code></td>
+<td>Move to the cold tier</td>
+<td>Delete</td>
+</tr>
+<tr>
+<td>Everything under <code>audit/</code></td>
+<td>Move to the cold tier</td>
+<td>Keep, under the 7-year retention policy</td>
+</tr>
+</tbody>
+</table>
+<p>The saving estimate comes from the provider's price sheet. It spans a range because the quarterly compliance query reads cold objects, and the provider charges for each retrieval from the cold tier.</p>
+<p>The policy goes in <code>infra/storage/app-logs.tf</code>. Once the PR merges, the provider applies it within 48 hours.</p></div><div class="col"><div class="label">P3-B</div><h2>3. Log storage has no lifecycle policy</h2>
+<p>The <code>app-logs</code> bucket holds 62 TB and costs $1,430 a month, 38% of the team's storage bill, because it has no lifecycle policy and nothing in it has expired since the bucket's creation in 2021. A policy that moves objects to the cold tier after 30 days and deletes them after 400 days would save an estimated $900 to $1,050 a month. I plan to raise it as a PR once the team agrees.</p>
+<p>I took the bucket's size, cost, and object ages from the storage inventory report, and the read pattern from 90 days of access logs, both pulled June 2.</p>
+<h3>Findings, by impact</h3>
+<ol>
+<li><strong>Objects older than 180 days hold 71% of the bytes.</strong> Although the bucket keeps everything, only 0.4% of reads in the access-log window touched objects older than 30 days, and all of those reads came from one quarterly compliance query.</li>
+<li><strong>Audit logs must stay for 7 years.</strong> Because the company retention policy covers the 2.1 TB under the <code>audit/</code> prefix, any delete rule has to exclude that prefix.</li>
+</ol>
+<h3>Proposed policy</h3>
+<p>The PR adds three rules in <code>infra/storage/app-logs.tf</code>:</p>
+<ul>
+<li>Every object moves to the cold tier after 30 days, so the move affects only the 0.4% of reads that touch older objects.</li>
+<li>The policy deletes objects outside <code>audit/</code> after 400 days.</li>
+<li>Objects under <code>audit/</code> follow the same 30-day move, and the policy never deletes them.</li>
+</ul>
+<p>The saving estimate comes from the provider's price sheet. Its range depends on retrieval charges for the quarterly compliance query, since that query reads cold objects and the provider bills each retrieval. The provider applies the policy within 48 hours of the merge.</p>
+<p>I have not checked how far back the compliance query reads, although the same access logs would show it. If the query reads objects outside <code>audit/</code> that are older than 400 days, the delete rule would remove them, so I will check before opening the PR.</p></div></div><div class="pick">Pick: A / B / tie, and why.</div></section><section id="P4"><h2>P4. Slack proposal</h2><details><summary>Show the prompt</summary><pre># P4. Slack proposal
+Register: Slack proposal. Audience: the 12 engineers in the on-call rotation, in the team channel. Action: object if they disagree; otherwise nothing. Write the Slack message.
+Facts:
+- On-call handoff is Monday 09:00 ET.
+- This year 4 handoffs were missed or late because Monday was a US holiday (Jan 20, Feb 17, May 26, Sep 1); each time the outgoing engineer stayed on call an extra day without being asked.
+- Proposal: move handoff to Tuesday 10:00 ET starting with the rotation that begins Oct 7. The paging tool&#x27;s schedule needs one change.
+- The author plans to make the change Friday Oct 3 unless someone objects. A short doc with the new calendar is at https://example.internal/oncall-handoff (use this link as given).
+</pre></details><div class="pair"><div class="col"><div class="label">P4-A</div><p>I plan to move on-call handoff from Monday 09:00 ET to Tuesday 10:00 ET, starting with the rotation that begins Oct 7. This year 4 handoffs were missed or late because Monday was a US holiday (Jan 20, Feb 17, May 26, Sep 1), and each time the outgoing engineer stayed on call an extra day without anyone asking.</p>
+<p>The switch takes one change to the paging tool's schedule. Because of the shift, the rotation that ends Oct 7 runs 25 hours longer than a normal one. The new calendar is in https://example.internal/oncall-handoff.</p>
+<p>I'll make the change on Friday Oct 3 unless someone objects in this thread before then.</p></div><div class="col"><div class="label">P4-B</div><p>I want to move on-call handoff from Monday 09:00 ET to Tuesday 10:00 ET, starting with the rotation that begins Oct 7. Four handoffs this year landed on a Monday US holiday (Jan 20, Feb 17, May 26, Sep 1) and ran late or never happened, and each time the outgoing engineer stayed on call an extra day without anyone asking them to.</p>
+<p>The switch needs one change to the paging tool's schedule. I plan to make it on Friday Oct 3 unless someone objects here before then, and if Tuesday works for you, you don't need to reply. The new calendar is in https://example.internal/oncall-handoff.</p></div></div><div class="pick">Pick: A / B / tie, and why.</div></section><section id="P5"><h2>P5. Ticket</h2><details><summary>Show the prompt</summary><pre># P5. Jira ticket
+Register: Jira ticket. Audience: any engineer on the search team who picks it up. Write the title and the ticket body with acceptance criteria.
+Facts:
+- A customer reported that paging through search results sorted by &quot;last updated&quot; showed some records twice and skipped others (refer to it as &quot;the support ticket&quot;).
+- Cause found by the author: `search/service.py:88` sorts by `updated_at` only. Bulk imports give many records the same `updated_at` to the second, and the database returns ties in no fixed order, so offset pagination can return a record on two pages and skip another.
+- Reproduced locally with 500 records sharing one timestamp, page size 50: 37 duplicates across 10 pages.
+- Suggested fix: add `id` as a secondary sort key so the order is stable.
+- Other sort options (`created_at`, `name`) have the same pattern and should get the same tiebreaker.
+</pre></details><div class="pair"><div class="col"><div class="label">P5-A</div><h1>Search results sorted by "last updated" repeat and skip records across pages</h1>
+<p>A customer reported in the support ticket that paging through search results sorted by "last updated" showed some records twice and skipped others.</p>
+<p>I traced the cause to <code>search/service.py:88</code>, which sorts by <code>updated_at</code> only. Bulk imports give many records the same <code>updated_at</code> to the second, and the database returns tied rows in no fixed order. With offset pagination, that means a query can return one record on two pages and skip another. I reproduced it locally with 500 records sharing one timestamp and a page size of 50, and got 37 duplicates across the 10 pages.</p>
+<p>The suggested fix is to add <code>id</code> as a secondary sort key so tied rows always come back in the same order. The <code>created_at</code> and <code>name</code> sort options sort on one column in the same way and should get the same tiebreaker.</p>
+<h2>Acceptance criteria</h2>
+<ul>
+<li>Sorting by <code>updated_at</code>, <code>created_at</code>, or <code>name</code> breaks ties by <code>id</code>.</li>
+<li>A test pages through 500 records that share one <code>updated_at</code>, 50 per page, and gets each record exactly once.</li>
+<li>The same test passes for records that share a <code>created_at</code> and for records that share a <code>name</code>.</li>
+</ul></div><div class="col"><div class="label">P5-B</div><h1>Search results sorted by "last updated" repeat and skip records across pages</h1>
+<p>The support ticket reports that paging through search results sorted by "last updated" shows some records twice and skips others.</p>
+<p><code>search/service.py:88</code> sorts by <code>updated_at</code> alone. Bulk imports give many records the same <code>updated_at</code> to the second, and because the database returns tied rows in no fixed order, offset pagination can return a record on two pages and skip another. I reproduced it locally with 500 records sharing one timestamp and a page size of 50, which produced 37 duplicates across the 10 pages.</p>
+<p>Adding <code>id</code> as a secondary sort key gives tied records a stable order. Since the <code>created_at</code> and <code>name</code> sort options also sort on a single key, they should get the same tiebreaker.</p>
+<h2>Acceptance criteria</h2>
+<ul>
+<li>Sorting by <code>updated_at</code>, <code>created_at</code>, or <code>name</code> orders tied records by <code>id</code>.</li>
+<li>A test that pages through 500 records sharing one <code>updated_at</code>, 50 per page, gets each record exactly once.</li>
+</ul></div></div><div class="pick">Pick: A / B / tie, and why.</div></section></body></html>

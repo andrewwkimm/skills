@@ -86,6 +86,22 @@ Orwell's six rules overlap with the above. His sixth matters most for this skill
 
 His rewrite of a passage from Ecclesiastes into bureaucratic English shows why length is the weaker test. The bureaucratic version runs 38 words against the original's 49, so a length metric prefers it. Its diction gives it away: 42 percent monosyllables and 39 percent words of three or more syllables, against 86 and 6 percent in the original. Word origin catches what sentence length misses.
 
+## 5. Knuth, Larrabee, and Roberts, *Mathematical Writing* (1989)
+
+Stanford course notes. Section 1 is Knuth's own list; later sections are class notes, partly quoting guests. Page numbers are the report's printed pages. The skill takes these:
+
+- "Sentences should be readable from left to right without ambiguity." (p. 3) This is the test behind the rule to keep a comma between long clauses.
+- "a sentence beginning with 'Therefore, ' does not need the comma following 'therefore'." (p. 11) Commas after short openers are optional.
+- "As a very general rule, try reading at speed." (p. 16) Reading a draft at normal speed exposes rhythm problems that rule checks miss.
+- Mary-Claire van Leunen, as a guest: "A well constructed 46-word sentence is not a difficult beast, but it had better not be your crucial point." (p. 78) Long sentences carry evidence, and the point goes in a short one.
+- "The text should make sense if we read through it omitting the titles of subsections." (p. 91)
+
+The skill rejects these: avoiding "I" (p. 2), since work documents use it to own decisions and mistakes; transition paragraphs (p. 13), which are padding in a work document; and varying word choice to avoid monotony (p. 2), since one thing keeps one name.
+
+## 6. Published models
+
+`references/models.md` lists pieces by Pike, Cox, Brooker, Luu, and the Google SRE, AWS, Cloudflare, and GitLab postmortems, read in full and measured on 2026-12-10, with the moves worth copying by register and the habits to leave behind.
+
 ## House rules
 
 These go beyond the sources. Keep them, and know they are ours.
@@ -95,8 +111,9 @@ These go beyond the sources. Keep them, and know they are ours.
 - **The rhetorical-question ban** in work documents.
 - **The fragment bans.** Strunk and White allow an earned fragment, and Bernoff uses label fragments. We ban the verbless aside because a machine's fragments rarely earn their emphasis. A bold lead phrase on a list item followed by a full sentence is allowed, though plain sentences are the default.
 - **"I recommend."** Bernoff allows "I propose." The owner prefers "We should" or "I plan to."
-- **Linked reasoning.** Zinsser asks technical writing for a linear chain of fact and deduction with no leaps, and Strunk and White's Rule 18 warns against monotony. The rule that a reasoning paragraph usually needs one long sentence with a dependent clause, and the checker's linked-sentence share, are ours. Drafts that obeyed every ban still read as machine output, because each sentence carried two dense facts and none said how they related.
-- **The stock-shape bans.** Set-piece framing, the balanced three-clause sentence, the bare `Yes` or `No` opener, and the trailing verification clause have no source. They are the shapes a writer reached for once the older bans removed the familiar tells.
+- **Linked reasoning.** Zinsser asks technical writing for a linear chain of fact and deduction with no leaps, and Strunk and White's Rule 18 warns against monotony. The rule that a reasoning paragraph usually holds one long sentence is ours. A checker share of linked sentences was tried and dropped, because the published models link only 9 to 28 percent of their sentences; they give a cause its own sentence or let each sentence pick up the last one's object.
+- **Comma placement.** Dropping the comma between short clauses about one event and after short openers follows Knuth (p. 11) and the models' habits. Keeping it between long clauses comes from the misreadings the models produce without it.
+- **The stock-shape bans.** Set-piece framing, the balanced three-clause sentence, the bare `Yes` or `No` opener, and the trailing verification clause have no source. They are the shapes a writer reached for once the older bans removed the familiar tells. The stapled-fact and filler-connector Flags come from the weak passages of the published models.
 - **The checker's numeric ranges** (median sentence length, long-word share, nominalization density, the weasel budget of one, and the rest). They are advisories. Only the first-draft cut has a source: Zinsser says most first drafts can lose half their words.
 
 Misattributions corrected from earlier versions: a per-document weasel budget of one, the "fifteen seconds" figure (Bernoff says tens of seconds), "get rid of the Latin" (Zinsser's wording is about long words of Latin origin), and Zinsser defending the fragment (he calls choppy one-liners "verbless wonders").

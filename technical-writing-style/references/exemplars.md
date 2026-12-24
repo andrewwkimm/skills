@@ -297,3 +297,15 @@ How the writer checked the code and a fallback plan outside the document's scope
 Queries already read from the new search index, but updates still go to the old one, which means a document added since the switch stays missing from results until the write path moves as well. The alias names the index that queries hit.
 
 The BEFORE passes every older ban and still reads as machine prose. It sets up a "half" figure and spends two sentences labeling the halves, then closes on three clauses of matching shape, two of which the section never uses. The AFTER names each path by what it does and joins the two facts with `but` and `which means`, because the reader needs the relation between them more than either fact alone. The AFTER spends one long sentence on one piece of reasoning.
+
+## 23. Stapled facts and stacked linking words
+
+**BEFORE**
+
+> About 120 clinics saw yesterday's schedule, and clinics called the help desk 35 times. Because the sync job runs at 05:00, it missed the late edits. Because the edits arrived at 05:20, the morning export left them out.
+
+**AFTER**
+
+About 120 clinics saw yesterday's schedule and the help desk took 35 calls. The sync job runs at 05:00, and the late edits arrived at 05:20. That gap is why the morning export left them out.
+
+The first BEFORE sentence staples two facts with `, and` and repeats its subject. The AFTER gives each fact its own actor and drops the comma, since both clauses are short and describe one event. The next two BEFORE sentences open on the same linking word. The AFTER states the two times as facts and lets the third sentence pick up "that gap", which carries the cause without a second `because`.
