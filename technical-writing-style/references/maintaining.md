@@ -37,8 +37,8 @@ The owner may share documents they wrote as examples of the target style. Learn 
 
 ## Testing a change
 
-Before adopting a change larger than a wording fix, run a blind comparison. Give the old and new versions of the skill to separate writers, have each write the prompts in `../technical-writing-style-history/eval-prompts/`, shuffle the outputs under neutral labels for each prompt, and let the owner pick the best one without knowing which version wrote it. Adopt the change only if it wins or ties. The 2026-11-09 comparison showed that a rewrite built on sound sources can still lose to the version it replaces, so the test is worth the few minutes it costs.
+Before adopting a change larger than a wording fix, run a blind comparison. Give the old and new versions of the skill to separate writers, have each write the prompts in `../../.history/technical-writing-style/eval-prompts/`, shuffle the outputs under neutral labels for each prompt, and let the owner pick the best one without knowing which version wrote it. Adopt the change only if it wins or ties. The 2026-11-09 comparison showed that a rewrite built on sound sources can still lose to the version it replaces, so the test is worth the few minutes it costs.
 
 ## Before finishing
 
-Check `wc -w SKILL.md` against the size guideline. Search the changed files for the session's nouns, for ticket keys with `grep -nE '[A-Z]{2,}-[0-9]+'`, and for internal domains and names. Run every command in `tests/README.md` and compare the exits to the expected list. Record the change in `../technical-writing-style-history/CHANGES-YYYY-MM-DD.md` with what changed and the general reason, and describe the prompting case without its identifying details.
+Check `wc -w SKILL.md` against the size guideline. Search the changed files for the session's nouns, for ticket keys with `grep -nE '[A-Z]{2,}-[0-9]+'`, and for internal domains and names. Run every command in `tests/README.md` and compare the exits to the expected list. Record the change in `../../.history/technical-writing-style/CHANGES-YYYY-MM-DD.md` with what changed and the general reason, and describe the prompting case without its identifying details.
