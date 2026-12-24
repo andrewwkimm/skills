@@ -43,6 +43,7 @@ MIN_LENGTH_CV = 0.5
 LONG_THOUGHT_WORDS = 30
 LONG_THOUGHT_MIN_SENTENCES = 20
 PARENS_MIN_WORDS = 300
+MAX_TRIADS_PER_100 = 5.0
 MAX_HEADINGS_PER_500 = 3.0
 MAX_PARAGRAPH_LINES = 6
 MAX_COLONS_PER_KWORDS = 12.0
@@ -319,6 +320,7 @@ PRONOUN_SUBJECTS = frozenset("the and its their this that these those they we yo
 BARE_CLAUSE_JOIN = re.compile(r"(?<!,)\s+and\s+(?=(?:the|a|an|it|they|we|this|that|there|our|its|no)\s)")
 LONG_CLAUSE_WORDS = (10, 4)
 FINITE_VERBS = frozenset("is are was were has have had will can could should would must may might does did".split())
+INLINE_TRIAD = re.compile(r"\b[\w'’#$%-]+(?:\s+[\w'’#$%-]+){0,5},\s+[\w'’#$%-]+(?:\s+[\w'’#$%-]+){0,5},\s+(?:and|or)\s+[\w'’#$%-]+")
 CORRECTION_CONTRAST = re.compile(r"\b\w+,\s+not\s+(?:an?\s+|the\s+)?\w+\b|\bbut\s+rather\b", re.I)
 FILLER_CONNECTOR = re.compile(
     r"(?:^|(?<=[.!?]\s))(?:Of course|Obviously|Needless to say|Moreover|To make matters worse|For the record)\b"
@@ -473,7 +475,15 @@ def check(path, reference=False):
     loose_run = 0
     loose_count = 0
     comma_so = 0
+    triads = 0
+    prev_triad = False
     for s, num in sents:
+        has_triad = bool(INLINE_TRIAD.search(s)) and s.count(",") >= 2
+        if has_triad:
+            triads += 1
+            if prev_triad:
+                findings.append(("three-item lists in consecutive sentences", num, s[:66]))
+        prev_triad = has_triad
         loose_run = loose_run + 1 if LOOSE_JOIN.search(s) else 0
         if loose_run == LOOSE_RUN:
             findings.append(("run of loose sentences", num, s[:66]))
@@ -560,6 +570,7 @@ def check(path, reference=False):
         "comma_so_per_100": 100.0 * comma_so / n_sents,
         "loose_pct": 100.0 * loose_count / n_sents,
         "length_cv": length_cv, "long_thoughts": long_thoughts, "parens": parens,
+        "triads_per_100": 100.0 * triads / n_sents,
         "coverage": (f"{len(fragments)} table cell(s) and {len(heading_texts)} heading(s) scanned; "
                      f"excluded {excluded['blockquote']} blockquote, {excluded['code fence']} code-fence, "
                      f"{excluded['BEFORE block']} BEFORE line(s); {quoted} quoted span(s) masked"),
@@ -597,6 +608,8 @@ def check(path, reference=False):
             warnings.append(f"no sentence of {LONG_THOUGHT_WORDS}+ words in {len(sents)}: let one thought run")
         if total >= PARENS_MIN_WORDS and stats["parens"] == 0:
             warnings.append(f"no parenthetical aside in {total} words")
+        if stats["triads_per_100"] > MAX_TRIADS_PER_100:
+            warnings.append(f"three-item lists in {stats['triads_per_100']:.0f} of 100 sentences, above {MAX_TRIADS_PER_100:.0f}: published writers land on three in 2 or 3")
     if stats["headings_per_500"] > max_headings:
         warnings.append(f"headings {stats['headings_per_500']:.1f}/500w above {max_headings:.0f}")
     stacked = re.findall(STACKED_MODIFIER, body, re.I)
@@ -643,7 +656,7 @@ def main():
         print(f"mono {st['mono_pct']:.0f}%  long {st['long_pct']:.0f}%  "
               f"nominalized {st['nom_pct']:.1f}%  weasels {st['weasels']}")
         print(f"Rhythm: ', so' {st['comma_so_per_100']:.0f}/100s  loose {st['loose_pct']:.0f}%  "
-              f"length CV {st['length_cv']:.2f}  30w+ {st['long_thoughts']}  parens {st['parens']}")
+              f"length CV {st['length_cv']:.2f}  30w+ {st['long_thoughts']}  parens {st['parens']}  triads {st['triads_per_100']:.0f}/100s")
         print(f"Coverage: {st['coverage']}")
         if failures:
             print(f"\nFail {len(failures)} hard-ban rule(s):")
