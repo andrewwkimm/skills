@@ -49,7 +49,7 @@ Prefer the short common word, leave a noun that names a thing alone (`configurat
 
 ## Sentences
 
-- **The deletion test.** Every sentence carries a fact, a decision, a material uncertainty, or a reader action that disappears if you delete it. If deleting it costs only emphasis or framing, cut it or merge it into a neighbor. Verdicts fail at any length: the announcement ("The failure is not theoretical."), the maxim ("Running both is normal."), and the appended score (", so the fixed window is the right trade"). State the cost and who absorbs it instead.
+- **The deletion test.** Every sentence carries a fact, a decision, a material uncertainty, or a reader action that disappears if you delete it. If deleting it costs only emphasis or framing, cut it or merge it into a neighbor. Verdicts fail at any length: the announcement ("The failure is not theoretical."), the maxim ("Running both is normal."), and the appended score (", so the fixed window is the right trade"). State the cost and who absorbs it instead. In a first-person register the author may spend one framing sentence per document, a maxim or an aside that sets up what follows, and the requester's own framing counts as that sentence.
 - **Combine what belongs together.** Facts that share a subject, a cause, or one event share a sentence, and two short sentences in a row on one subject merge, usually with a relative clause, a participle, or a colon. A thought that runs to 40 words gets a 40-word sentence. Split only for unrelated facts, a fourth subordinate clause, or a lost subject; never join two full sentences with a comma alone; and when unrelated facts must share a sentence, give each its own actor ("drivers saw a stale route and dispatch got 40 reports").
 - **Consequences and time.** `, so` and `which means` each appear at most once per paragraph; a consequence can also arrive as its own sentence, after a colon, or unstated when the order makes it plain. Present tense carries "now", and `today`, `currently`, and `as things stand` each appear at most once in a document.
 - **Commas.** None before `and` or `but` between two short clauses about one event ("the upload fails but the file is kept"); one when either clause runs past about eight words. A comma after a short opener is optional unless two numbers would run together ("On May 6, 41% failed").
@@ -67,7 +67,7 @@ Prefer the short common word, leave a noun that names a thing alone (`configurat
 ## Judgment
 
 - **Decision status.** Keep a recommendation, an open question, and a confirmed decision distinct. An option under review stays an option even when a reviewer favors it.
-- **Opinions and caveats.** State an opinion once, without apology. Spend about one caveat per section, at the point where an informed reader would otherwise stop trusting you; front-loaded caveats read as hedging.
+- **Opinions and caveats.** State an opinion once, without apology. Spend about one caveat per section, at the point where an informed reader would otherwise stop trusting you. In a first-person register the concession may open the paragraph ("None of these are hard blockers, but…"), which is how the owner writes; in an RCA, ticket, or reference doc it follows the claim.
 - **Scope.** Answer the question asked, and add context only when it changes the answer or prevents a mistake.
 - **Referents.** Repeat the noun when a pronoun could attach to more than one thing nearby.
 - **People.** Critique incentives, decisions, mechanisms, and outcomes, never motive, competence, or character. The wider the exposure, the harder a person or team should be to identify.
@@ -79,7 +79,8 @@ Prefer the short common word, leave a noun that names a thing alone (`configurat
 | Pattern | Status | Action |
 | --- | --- | --- |
 | Em dash, and inline `--` used as a dash. En dash is allowed | Fail | A comma, a colon, or two sentences |
-| Negated parallel: `it is not X, it is Y` or `X, not Y` | Fail | State the claim once, positively |
+| Staged contrast: `It's not X. It's Y.`, `not just X but Y`, `less X, more Y` | Fail | State the claim once, positively |
+| Correction contrast: `X, not Y`, `not X but rather Y` | Flag | Keep when both halves tell the reader something; otherwise state the claim once |
 | `To be clear`, `It is worth noting that`, `It is important to note` | Fail | Delete and state the thing |
 | Dead metaphors: `load-bearing`, `smoking gun`, `moving the needle`, `north star`, `low-hanging fruit` | Fail | Describe the mechanism plainly |
 | Vague praise: `robust`, `seamless`, `powerful`, `elegant`, `blazing fast` | Fail | A measurement, or nothing |
@@ -99,7 +100,7 @@ Prefer the short common word, leave a noun that names a thing alone (`configurat
 | Absence claim without a search scope: `no runbook exists` | Manual | Say where you looked |
 | Set-piece framing: a split or figure set up once and reused to label the parts (`half done… the first half… the other half`) | Manual | Name each part by what it is |
 | Balanced three-clause sentence (`Keys set the scope, tags set the owner, and the TTL sets the lifetime.`) or a rule-of-three list whose third item is filler | Flag | Keep the clauses that carry facts, or use a list or table |
-| Setup before the payload: a bare `Yes.` or `No.` opening a section, or a short clause and a colon ahead of the real claim | Flag | Answer in a sentence that names the subject |
+| Setup before the payload: a bare `Yes.` or `No.` opening a section | Flag | Answer in a sentence that names the subject |
 | Verification as a trailing clause: `, which I confirmed locally` | Flag | State what you ran and saw in its own sentence, or leave it for the reply |
 | Bad joins: unrelated facts stapled with `, and` or a subject repeated after it (`users saw…, and users opened…`); long clauses with different subjects and no comma; a comma splice | Flag | See Combine what belongs together |
 | Filler connector: `Of course`, `Obviously`, `Needless to say`, `Moreover`, `To make matters worse` | Flag | Delete |
@@ -107,11 +108,11 @@ Prefer the short common word, leave a noun that names a thing alone (`configurat
 
 ## Register profiles
 
-Follow the row for the declared register.
+Follow the row for the declared register. The first-person registers (spikes and technical proposals, design proposals, email, Slack, chat reply, engineering blog, organizational posts) take the owner's register from `references/voice.md`: sentences that run long when the thought does, the concession before the point, a framing sentence, reasoning in prose. The other rows keep the claim-first, caveat-after shape.
 
 | Register | Rules |
 | --- | --- |
-| Spikes and technical proposals | Lead with the problem and the recommendation in one or two sentences, then each change with the problem it fixes, then the plan, then the reasoning and sources. Reject each alternative on its specific cost after granting what it gets right. Decisions and limits in prose; configuration and code go to the implementation ticket. Plan steps name who does what by when. "We" or a neutral voice |
+| Spikes and technical proposals | Lead with the problem and the recommendation, then each change with the problem it fixes, then the plan, then the reasoning and sources, written as prose paragraphs that reason out loud; tables carry counts, schedules, and costs and nothing else, and headings appear only where a reader will jump. Reject each alternative on its specific cost after granting what it gets right. Configuration and code go to the implementation ticket. Plan steps name who does what by when. "We" or a neutral voice |
 | Design proposals | Own every decision: the choice, the reason, and the evidence. For an open fork, give one default, one fallback, and the gate that switches them. List open questions, each with the gap and who closes it, without deference language such as `that is my lean` |
 | Postmortems and RCAs | Give impact as numbers and say what was not affected. Separate the trigger from the latent cause, say why the cause stayed hidden, and treat slow detection or recovery as its own cause. Name the actor in every sentence, including the chronology (`I merged the change`). The author owns their own defects inside the sentence that states the cause (`I disabled the renewal job on April 2 and did not turn it back on`), never as a standalone confession line. Fix the guard rather than the person, and describe others by role without judging motive |
 | Audits and investigations | Open with the finding, or one sentence of the symptom when the finding needs it. Give the method, then the result in a short sentence, then the findings ranked by impact with their evidence, then what you plan to do. Give rates with their denominators and say what the method cannot show. Use "I" for who measured what |

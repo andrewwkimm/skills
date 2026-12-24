@@ -107,7 +107,7 @@ The skill rejects these: avoiding "I" (p. 2), since work documents use it to own
 These go beyond the sources. Keep them, and know they are ours.
 
 - **The em dash ban.** Strunk and White allow the dash as a last resort, and Zinsser values it. We ban it because heavy em dash use is a strong marker of machine prose.
-- **The negated-parallel ban.** Strunk and White endorse antithesis as a strong structure (Rule 15). We ban the `X, not Y` shape anyway because machine prose overuses it.
+- **The staged-contrast ban.** Strunk and White endorse antithesis as a strong structure (Rule 15). We fail the staged forms (`It's not X. It's Y.`, `not just X but Y`) because machine prose overuses them, and flag the plain correction (`X, not Y`, `but rather`) for review because the owner's own writing uses it where both halves inform.
 - **The rhetorical-question ban** in work documents.
 - **The fragment bans.** Strunk and White allow an earned fragment, and Bernoff uses label fragments. We ban the verbless aside because a machine's fragments rarely earn their emphasis. A bold lead phrase on a list item followed by a full sentence is allowed, though plain sentences are the default.
 - **"I recommend."** Bernoff allows "I propose." The owner prefers "We should" or "I plan to."

@@ -54,7 +54,7 @@ REFERENCE_MAX_HEADINGS_PER_500 = 8.0
 BANS = [
     ("em dash", r"\u2014", "comma, colon, or two sentences"),
     ("inline double hyphen", r"(?<=\w) -- (?=\w)", "comma, colon, or two sentences"),
-    ("negated parallel", r"\b(?:is|are|was|were|it's|its)\s+not\s+(?:about\s+)?\w+[,;]\s*(?:it'?s?|but|they'?re)\b|\b\w+,\s+not\s+\w+\b", "state the claim once, positively"),
+    ("staged contrast", r"\b(?:is|are|was|were|it's|its|this\s+is)\s+not\s+(?:just|only|simply|merely|about)\s+(?:an?\s+)?\w+|\bnot\s+(?:just|only|simply|merely)\s+(?:an?\s+)?[\w\s]{1,40}?,?\s+but\s+(?:also\s+)?|\b(?:is|are|was|were|it's)\s+not\s+(?:an?\s+)?\w+[.;,]\s*(?:it'?s?|they'?re|this\s+is)\s+(?:an?\s+)?\w+|\bless\s+\w+,\s+more\s+\w+\b", "state the claim once, positively"),
     ("to be clear", r"\b(?:to|let'?s|let us)\s+be\s+clear\b", "delete"),
     ("worth noting", r"\bit(?:'s| is)\s+(?:worth\s+(?:noting|mentioning)|important\s+to\s+note)\b", "state the thing"),
     ("dead metaphor", r"\b(?:load-bearing|smoking gun|moving the needle|move the needle|north star|secret sauce|low-hanging fruit|boil(?:ing)? the ocean|silver bullet|table stakes)\b", "describe the mechanism"),
@@ -319,6 +319,7 @@ PRONOUN_SUBJECTS = frozenset("the and its their this that these those they we yo
 BARE_CLAUSE_JOIN = re.compile(r"(?<!,)\s+and\s+(?=(?:the|a|an|it|they|we|this|that|there|our|its|no)\s)")
 LONG_CLAUSE_WORDS = (10, 4)
 FINITE_VERBS = frozenset("is are was were has have had will can could should would must may might does did".split())
+CORRECTION_CONTRAST = re.compile(r"\b\w+,\s+not\s+(?:an?\s+|the\s+)?\w+\b|\bbut\s+rather\b", re.I)
 FILLER_CONNECTOR = re.compile(
     r"(?:^|(?<=[.!?]\s))(?:Of course|Obviously|Needless to say|Moreover|To make matters worse|For the record)\b"
     r"|,\s+of\s+course,")
@@ -512,6 +513,8 @@ def check(path, reference=False):
             findings.append(("long clauses joined by 'and' without a comma", num, s[:66]))
         if FILLER_CONNECTOR.search(s):
             findings.append(("filler connector", num, s[:66]))
+        if CORRECTION_CONTRAST.search(s):
+            findings.append(("correction contrast: keep only if both halves inform", num, s[:66]))
         if clause_count(s) > MAX_CLAUSES:
             findings.append((f"{clause_count(s)} subordinate clauses", num, s[:66]))
         gap = subject_verb_gap(s)

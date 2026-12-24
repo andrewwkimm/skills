@@ -8,6 +8,8 @@ The design: one part. The next: another. The third: more. The fourth: still more
 
 Load testing is part of each milestone, not a final phase.
 
+This is not just a cache change. It is a new read path.
+
 This change makes the cache a read path, not a write path.
 
 The service exposes health and metrics routes, not admin operations.
